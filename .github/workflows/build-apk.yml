@@ -1,4 +1,4 @@
-name: Build Chess Next Move Scanner APK
+name: Build Chess Next Move Scanner APK v0.6.0
 
 on:
   workflow_dispatch:
@@ -32,7 +32,8 @@ jobs:
       - name: Extract complete Android project
         shell: bash
         run: |
-          ZIP="ChessNextMoveScanner-Complete-v4.zip"
+          set -euo pipefail
+          ZIP="ChessNextMoveScanner-Complete-v5.zip"
           test -f "$ZIP" || { echo "Missing $ZIP in repository root"; exit 1; }
           mkdir -p /tmp/chess-project
           unzip -oq "$ZIP" -d /tmp/chess-project
@@ -50,8 +51,6 @@ jobs:
             "https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-android-arm64-universal.tar.gz" \
             -o /tmp/sf/stockfish.tar.gz
           tar -xzf /tmp/sf/stockfish.tar.gz -C /tmp/sf/unpacked
-          echo "Archive contents (first 100 files):"
-          find /tmp/sf/unpacked -type f | head -100
           ENGINE=""
           while IFS= read -r -d '' candidate; do
             DESC="$(file -b "$candidate" || true)"
@@ -60,26 +59,23 @@ jobs:
               break
             fi
           done < <(find /tmp/sf/unpacked -type f -print0)
-          if [ -z "$ENGINE" ]; then
-            echo "No Android ARM64 ELF executable found in the official archive."
-            exit 1
-          fi
-          echo "Using engine: $ENGINE"
+          if [ -z "$ENGINE" ]; then echo "No Android ARM64 ELF executable found"; find /tmp/sf/unpacked -type f | head -100; exit 1; fi
           cp "$ENGINE" app/src/main/jniLibs/arm64-v8a/libstockfish.so
           chmod 755 app/src/main/jniLibs/arm64-v8a/libstockfish.so
-          file app/src/main/jniLibs/arm64-v8a/libstockfish.so
           curl -fL --retry 3 \
             "https://raw.githubusercontent.com/official-stockfish/Stockfish/sf_19/Copying.txt" \
             -o app/src/main/assets/Stockfish-COPYING.txt
 
-      - name: Verify source and engine
+      - name: Verify project files
         run: |
+          set -euo pipefail
           test -f app/src/main/AndroidManifest.xml
           test -f app/src/main/java/com/example/chessnextmove/MainActivity.kt
           test -f app/src/main/java/com/example/chessnextmove/capture/ScreenCaptureService.kt
           test -f app/src/main/java/com/example/chessnextmove/engine/StockfishEngine.kt
+          test -f app/src/main/assets/recognizer.html
           test -s app/src/main/jniLibs/arm64-v8a/libstockfish.so
-          echo "Source and Stockfish files are present"
+          echo "All required files present"
 
       - name: Build debug APK
         uses: gradle/gradle-build-action@v3
@@ -96,7 +92,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ChessNextMove-Scanner-ARM64-v0.5
+          name: ChessNextMove-Scanner-ARM64-v0.6
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
