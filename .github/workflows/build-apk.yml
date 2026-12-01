@@ -1,4 +1,4 @@
-name: Build Chess Next Move Scanner APK v0.6.0
+name: Build Chess Next Move Scanner APK v0.7.0
 
 on:
   workflow_dispatch:
@@ -29,11 +29,11 @@ jobs:
       - name: Install Android SDK packages
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Extract complete Android project
+      - name: Extract Android project
         shell: bash
         run: |
           set -euo pipefail
-          ZIP="ChessNextMoveScanner-Complete-v5.zip"
+          ZIP="ChessNextMoveScanner-Complete-v6.zip"
           test -f "$ZIP" || { echo "Missing $ZIP in repository root"; exit 1; }
           mkdir -p /tmp/chess-project
           unzip -oq "$ZIP" -d /tmp/chess-project
@@ -42,7 +42,7 @@ jobs:
           cp -a "$PROJECT/." .
           echo "Project extracted"
 
-      - name: Download official Stockfish Android ARM64
+      - name: Download official Stockfish Android ARM64 binary
         shell: bash
         run: |
           set -euo pipefail
@@ -50,18 +50,27 @@ jobs:
           curl -fL --retry 4 --retry-delay 2 \
             "https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-android-arm64-universal.tar.gz" \
             -o /tmp/sf/stockfish.tar.gz
+          tar -tzf /tmp/sf/stockfish.tar.gz > /tmp/sf/archive-list.txt
           tar -xzf /tmp/sf/stockfish.tar.gz -C /tmp/sf/unpacked
           ENGINE=""
           while IFS= read -r -d '' candidate; do
             DESC="$(file -b "$candidate" || true)"
-            if [ -x "$candidate" ] && echo "$DESC" | grep -qi 'ELF 64-bit' && echo "$DESC" | grep -qiE 'ARM aarch64|ARM64'; then
+            if echo "$DESC" | grep -qi 'ELF 64-bit' && echo "$DESC" | grep -qiE 'ARM aarch64|ARM64'; then
               ENGINE="$candidate"
               break
             fi
           done < <(find /tmp/sf/unpacked -type f -print0)
-          if [ -z "$ENGINE" ]; then echo "No Android ARM64 ELF executable found"; find /tmp/sf/unpacked -type f | head -100; exit 1; fi
+          if [ -z "$ENGINE" ]; then
+            echo "No Android ARM64 ELF executable found in downloaded archive."
+            echo "Archive entries:"
+            head -100 /tmp/sf/archive-list.txt
+            echo "Extracted files:"
+            find /tmp/sf/unpacked -type f | head -100
+            exit 1
+          fi
           cp "$ENGINE" app/src/main/jniLibs/arm64-v8a/libstockfish.so
           chmod 755 app/src/main/jniLibs/arm64-v8a/libstockfish.so
+          file app/src/main/jniLibs/arm64-v8a/libstockfish.so
           curl -fL --retry 3 \
             "https://raw.githubusercontent.com/official-stockfish/Stockfish/sf_19/Copying.txt" \
             -o app/src/main/assets/Stockfish-COPYING.txt
@@ -92,7 +101,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ChessNextMove-Scanner-ARM64-v0.6
+          name: ChessNextMove-Scanner-ARM64-v0.7
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
