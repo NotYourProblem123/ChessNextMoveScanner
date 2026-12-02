@@ -1,4 +1,4 @@
-name: Build Chess Next Move Scanner APK v0.9.0
+name: Build Chess Next Move Scanner APK v0.11.0
 
 on:
   workflow_dispatch:
@@ -33,7 +33,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP="ChessNextMoveScanner-Complete-v8.zip"
+          ZIP="ChessNextMoveScanner-Complete-v11.zip"
           test -f "$ZIP" || { echo "Missing $ZIP in repository root"; exit 1; }
           mkdir -p /tmp/chess-project
           unzip -oq "$ZIP" -d /tmp/chess-project
@@ -80,6 +80,7 @@ jobs:
           set -euo pipefail
           test -f app/src/main/AndroidManifest.xml
           test -f app/src/main/java/com/example/chessnextmove/MainActivity.kt
+          test -f app/src/main/java/com/example/chessnextmove/OverlayService.kt
           test -f app/src/main/java/com/example/chessnextmove/capture/ScreenCaptureService.kt
           test -f app/src/main/java/com/example/chessnextmove/engine/StockfishEngine.kt
           test -f app/src/main/assets/recognizer.html
@@ -101,7 +102,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ChessNextMove-Scanner-ARM64-v0.9
+          name: ChessNextMove-Scanner-ARM64-v0.11
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
